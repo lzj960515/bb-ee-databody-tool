@@ -141,7 +141,7 @@
       version.dataset.status = "failed";
       version.title = "检查更新失败，点击重试";
       version.title += `：${error.message}`;
-      call("report_frontend_error", [`检查更新失败：${error.message}`]).catch(() => {});
+      call("report_frontend_error", `检查更新失败：${error.message}`).catch(() => {});
       if (manual) toast(error.message, true);
     }
   }
