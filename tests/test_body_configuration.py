@@ -42,7 +42,7 @@ class BodyConfigurationTests(unittest.TestCase):
         body, result = self.save(self.request(max_hp=5000, max_mp=500, full_potentials=True))
         attrs = {nested(f).get_varint(1): double_value(nested(f), 3) for f in body.fields(6)}
         expected = {a['type']: a['value'] for a in self.service.characters[103501]['base_attrs']}
-        expected.update({1: 5000, 18: 500})
+        expected.update({1: 5000, 19: 400})
         self.assertEqual(attrs, expected)
         self.assertEqual(len(body.fields(15)), 26)
         self.assertEqual(double_value(body, 16), 600)
@@ -57,6 +57,20 @@ class BodyConfigurationTests(unittest.TestCase):
                     self.assertFalse(result['ok'], result)
                     self.assertEqual(self.path.read_bytes(), self.original)
                     self.assertFalse((self.root / 'DataBodyToolBackups').exists())
+
+    def test_custom_mp_limit_survives_alpha_initialization_and_beta_refresh(self):
+        # α 创建角色时用 HeroConfig.MaxMp 覆盖基础上限；两种训练的主 MP 上限
+        # 均为 MaxMp + MaxMpAdd2。只修改 MaxMp 会在 α 回到 100。
+        default_mp = 100
+        for requested in (1, 50, 100, 500, 2**31 - 1):
+            with self.subTest(requested=requested):
+                body, _ = self.save(self.request(max_mp=requested))
+                attrs = {nested(f).get_varint(1): double_value(nested(f), 3) for f in body.fields(6)}
+                alpha_limit = default_mp + attrs.get(19, 0)
+                beta_limit = attrs[18] + attrs.get(19, 0)
+                self.assertEqual(alpha_limit, requested)
+                self.assertEqual(beta_limit, requested)
+                self.assertEqual(attrs[18], default_mp)
 
     def test_omitted_attributes_keep_original_character_values(self):
         body, _ = self.save(self.request())
@@ -75,7 +89,7 @@ class BodyConfigurationTests(unittest.TestCase):
         self.assertEqual(talents[1:], [(5025, 1, 0, 100301), (5049, 1, 0, 100101)])
         self.assertEqual(talents[0][3], 0)
         attrs = {nested(f).get_varint(1): double_value(nested(f), 3) for f in body.fields(6)}
-        self.assertEqual((attrs[111], attrs[112], attrs[1], attrs[18]), (160, 170, 6000, 600))
+        self.assertEqual((attrs[111], attrs[112], attrs[1], attrs[18] + attrs[19]), (160, 170, 6000, 600))
         self.assertEqual((body.get_varint(36), body.get_varint(37)), (0, 0))
         self.assertEqual([nested(f).get_varint(1) for f in body.fields(30)], [2226, 2227])
 

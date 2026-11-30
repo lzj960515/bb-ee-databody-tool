@@ -7,6 +7,7 @@ MAX_ATTRIBUTE_VALUE = 2**31 - 1
 MAX_HP = 1
 BASE_ATTACK = 6
 MAX_MP = 18
+MAX_MP_BONUS = 19
 TEACHER_ATTACK = (111, 112)
 
 
@@ -26,7 +27,12 @@ def configured_attributes(character: dict, max_hp: int | None, max_mp: int | Non
         if value is not None:
             if type(value) is not int or not 1 <= value <= MAX_ATTRIBUTE_VALUE:
                 raise ValueError(f'{label}请输入1～{MAX_ATTRIBUTE_VALUE}之间的整数')
-            attributes[attr_type] = value
+            if attr_type == MAX_MP:
+                # α 训练创建角色时会重设基础 MaxMp；主 MP 上限通过 MaxMpAdd2 补足，
+                # 保留角色默认基础值也让直接读取数据体的 β 训练得到同一上限。
+                attributes[MAX_MP_BONUS] = value - attributes[MAX_MP]
+            else:
+                attributes[attr_type] = value
     for index, teacher in enumerate(teachers):
         # 传承技按来源角色的攻击力结算；只选择角色时使用其初始攻击力。
         attributes[TEACHER_ATTACK[index]] = next(

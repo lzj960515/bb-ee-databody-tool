@@ -368,7 +368,8 @@ class GameSchemaOracleTests(unittest.TestCase):
         for actor, (request, teachers) in zip(self.decode(records), expected):
             with self.subTest(character=request.character_id, skills=request.inheritances):
                 values = {a['type']: a['value'] for a in actor['baseAttrs']}
-                self.assertEqual((values[1], values[18]), (request.max_hp, request.max_mp))
+                self.assertEqual((values[1], values[18] + values[19]), (request.max_hp, request.max_mp))
+                self.assertEqual(values[18], next(a['value'] for a in attrs[request.character_id] if a['type'] == 18))
                 self.assertEqual(len(actor['skills']), 2)
                 self.assertEqual(len(actor['talents']), 3)
                 for slot, (selection, teacher) in enumerate(zip(request.inheritances, teachers)):
