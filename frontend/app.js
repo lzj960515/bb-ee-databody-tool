@@ -113,10 +113,7 @@
     );
   }
   async function call(method, ...args) {
-    const response = await window.pywebview.api[method](...args);
-    if (!response?.ok)
-      throw new Error(response?.error || "操作未完成，请重试。");
-    return response.data;
+    return window.DataBodyStartup.call(method, args);
   }
   async function checkForUpdates(manual = false) {
     if (updateCheckPromise) {
@@ -127,7 +124,10 @@
     const version = document.querySelector("#app-version");
     version.dataset.status = "checking";
     version.title = "正在检查更新…";
-    updateCheckPromise = call("check_for_updates").finally(() => { updateCheckPromise = null; });
+    updateCheckPromise = window.DataBodyStartup.withTimeout(
+      call("check_for_updates"), 30000,
+      "检查更新超过 30 秒，请检查网络后重试；存档和策略功能仍可正常使用。",
+    ).finally(() => { updateCheckPromise = null; });
     try {
       const info = await updateCheckPromise;
       state.updateInfo = info;
@@ -140,6 +140,8 @@
     } catch (error) {
       version.dataset.status = "failed";
       version.title = "检查更新失败，点击重试";
+      version.title += `：${error.message}`;
+      call("report_frontend_error", [`检查更新失败：${error.message}`]).catch(() => {});
       if (manual) toast(error.message, true);
     }
   }
@@ -726,7 +728,7 @@
     }
     const detail =
       row.quality_details.find((item) => item.quality === picker.quality) ||
-      row.quality_details.at(-1);
+      row.quality_details[row.quality_details.length - 1];
     picker.quality = detail.quality;
     document.querySelector("#picker-detail").innerHTML =
       `<div class="picker-detail-heading"><h3>${escape(row.name)}</h3>${combinedBadge(row)}</div>${tags([row.category])}${picker.recommended?.has(row.id) ? '<span class="recommended-badge">推荐</span>' : ""}<p>${escape(detail.description)}</p>${picker.purpose !== "target" ? `<div class="quality-row"><label for="picker-quality">策略品质</label><select id="picker-quality">${row.qualities.map((quality) => `<option value="${quality}" ${quality === picker.quality ? "selected" : ""}>${qualityNames[quality]}</option>`).join("")}</select></div>` : ""}${prerequisitesHtml(row)}`;
@@ -1086,17 +1088,19 @@
     if (started) return;
     started = true;
     try {
+      window.DataBodyStartup.stage("读取本地资料");
       const initial = await call("get_initial_data");
       document.querySelector("#app-version").textContent = initial.version;
       document.querySelector("#app-version").title = `当前版本 ${initial.version}，点击检查更新`;
-      document.querySelector("#app-version").disabled = false;
       state.catalog = initial.catalog;
       state.single = new SingleBodyEditor(state.catalog.characters);
       state.strategyPositions = initial.strategy_positions;
       state.strategies = new Map(
         state.catalog.strategies.map((row) => [row.id, row]),
       );
+      window.DataBodyStartup.stage("读取流派玩法");
       state.builds = await call("list_builds");
+      window.DataBodyStartup.stage("读取个人玩法");
       const customBuilds = await call("list_custom_builds");
       state.customDrafts = new Map(
         customBuilds.map((document) => [
@@ -1104,15 +1108,16 @@
           new CustomBuildDraft(document, true),
         ]),
       );
+      window.DataBodyStartup.stage("查找游戏存档");
       state.saves = await call("discover_saves");
       updateSaveLabel();
       render();
       workspace.setAttribute("aria-busy", "false");
+      await window.DataBodyStartup.ready();
       if (initial.can_update) checkForUpdates();
     } catch (error) {
-      workspace.innerHTML = `<section class="fatal"><h1>载入失败</h1><p>${escape(error.message)}</p><p>请关闭工具后重新打开。</p></section>`;
+      window.DataBodyStartup.fail(error.message);
     }
   }
-  window.addEventListener("pywebviewready", start);
-  if (window.pywebview?.api) start();
+  window.DataBodyStartup.onReady(start);
 })();

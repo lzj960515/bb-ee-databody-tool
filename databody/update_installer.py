@@ -24,8 +24,9 @@ def file_digest(path: Path) -> str:
 
 
 class WindowsUpdateInstaller:
-    def __init__(self, target: Path | None = None):
+    def __init__(self, target: Path | None = None, *, restart_arguments: tuple[str, ...] = ()):
         self.target = target or (Path(sys.executable) if getattr(sys, 'frozen', False) else None)
+        self.restart_arguments = restart_arguments
 
     @property
     def can_install(self) -> bool:
@@ -47,7 +48,7 @@ class WindowsUpdateInstaller:
             # onefile 外层进程拥有 EXE 和解包资源，等它退出后再替换。
             application_pid = os.getppid() if getattr(sys, 'frozen', False) else os.getpid()
             plan = UpdatePlan(str(target), str(incoming), str(incoming.with_suffix('.bak')),
-                              checksum, file_digest(target), application_pid, version)
+                              checksum, file_digest(target), application_pid, version, self.restart_arguments)
             plan_path = package.parent / 'plan.json'
             plan_path.write_text(json.dumps(asdict(plan), ensure_ascii=False), encoding='utf-8')
             # Windows PowerShell 5.1 需要 BOM 才能正确读取脚本中的中文。

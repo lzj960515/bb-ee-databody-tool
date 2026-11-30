@@ -27,3 +27,4 @@ class UpdatePlan:
     original_sha256: str
     parent_pid: int
     version: str
+    restart_arguments: tuple[str, ...] = ()

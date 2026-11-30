@@ -25,11 +25,13 @@ function Test-ToolRunning($ProcessId) {
     } catch [ArgumentException] { return $false }
 }
 
-function Start-ToolApplication($Target) {
+function Start-ToolApplication($Target, $RestartArguments = @()) {
     # 更新后恢复用户需要操作的主窗口。
     # onefile 重启必须重新解包，旧进程的临时资源随后会被清理。
     $env:PYINSTALLER_RESET_ENVIRONMENT = '1'
-    Start-Process -FilePath $Target -WorkingDirectory ([IO.Path]::GetDirectoryName($Target)) | Out-Null
+    $toolStartOptions = @{ FilePath = $Target; WorkingDirectory = [IO.Path]::GetDirectoryName($Target); WindowStyle = 'Hidden' }
+    if ($RestartArguments) { $toolStartOptions.ArgumentList = @($RestartArguments) }
+    Start-Process @toolStartOptions | Out-Null
 }
 
 function Install-ToolUpdate($Plan) {
@@ -53,7 +55,7 @@ function Install-ToolUpdate($Plan) {
                 Start-Sleep -Milliseconds 250
             }
         }
-        Start-ToolApplication $Plan.target
+        Start-ToolApplication $Plan.target $Plan.restart_arguments
     } catch {
         if ($toolReplaced -and [IO.File]::Exists($Plan.backup)) {
             [IO.File]::Replace($Plan.backup, $Plan.target, $Plan.package)
@@ -72,7 +74,7 @@ if ($PlanPath) {
     } catch {
         $toolError = $_.Exception.Message
         if ($toolPlan -and -not (Test-ToolRunning $toolPlan.parent_pid) -and [IO.File]::Exists($toolPlan.target)) {
-            try { Start-ToolApplication $toolPlan.target } catch { }
+            try { Start-ToolApplication $toolPlan.target $toolPlan.restart_arguments } catch { }
         }
         Add-Type -AssemblyName System.Windows.Forms
         [Windows.Forms.MessageBox]::Show("更新未完成，旧版已保留。`n$toolError", '数据体工具更新') | Out-Null

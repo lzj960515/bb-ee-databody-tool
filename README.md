@@ -4,6 +4,12 @@
 
 **[下载 Windows EXE 和便携包](https://github.com/lzj960515/bb-ee-databody-tool/releases/latest)**
 
+遇到白屏、一直载入，或电脑没有正常安装 WebView2，可以下载便携包，解压后双击 **`浏览器兼容模式.cmd`**。它使用系统默认浏览器打开完整工具，存档读取、添加数据体、个人玩法和备份恢复均可使用，无需安装 WebView2。建议使用 Chrome、Edge 或 Firefox；使用期间保留“浏览器兼容模式”控制窗口，关闭控制窗口即退出工具。关掉网页后，可从控制窗口重新打开。
+
+只下载 EXE 时，可以把 `bb-ee-databody-tool-browser.cmd` 与 `bb-ee-databody-tool.exe` 放在同一文件夹后双击；也可运行 `bb-ee-databody-tool.exe --browser`。独立窗口启动失败或超过 30 秒未完成时，会给出原生提示并提供切换浏览器的入口。
+
+页面右上角“诊断”可查看并复制错误、启动阶段与环境信息。白屏时可把 `%LOCALAPPDATA%\bb-ee-databody-tool\launch.log` 发给作者；浏览器模式的控制窗口也可复制完整诊断。日志不包含存档内容，可能包含本机路径，请在发送前查看。若想修复独立窗口，可以重新安装[微软官方 WebView2 运行时](https://go.microsoft.com/fwlink/p/?LinkId=2124703)。
+
 EXE 启动后会在后台检查本项目 GitHub Releases 的正式版本。发现新版时，点击“更新并重启”，工具会自动下载、校验、安装并重新打开；也可以选择“稍后”。点击左上角版本号可以查看更新状态，检查失败时可点击重试。更新会重启工具，请先保存尚未保存的玩法。
 
 网络连接失败不会影响策略编辑和存档操作，点击版本号即可重试。版本检查使用 GitHub API，连接失败时尝试官方发布页；更新文件按发布的 SHA-256 校验，下载或校验失败时保留当前程序。安装完成后沿用原 EXE 路径，已有快捷方式继续可用；游戏存档和个人玩法保存在各自原位置。
@@ -91,7 +97,7 @@ EXE 启动后会在后台检查本项目 GitHub Releases 的正式版本。发�
 
 ## 运行与构建
 
-Windows、Python 3.10+、系统 WebView2 运行时。常见 Windows 10/11 环境已带 WebView2。
+Windows 10/11；源码运行需要 Python 3.10+。独立窗口需要正常的 WebView2 运行时，浏览器兼容模式需要现代浏览器。兼容模式减少对本机 WebView2 和 .NET 的依赖，不代表支持 IE 或所有历史 Windows 版本。
 
 ```powershell
 python -m venv .venv
@@ -99,11 +105,11 @@ python -m venv .venv
 .\.venv\Scripts\python.exe launch.py
 ```
 
-桌面界面为打包在本地的 HTML/CSS/JavaScript，由 WebView2 承载；不启动本地 HTTP 服务。存档事务保留在 Python 层。
+两种模式使用同一份随包 HTML/CSS/JavaScript 和 Python 存档事务。独立窗口直接加载本地页面；兼容模式仅在 `127.0.0.1` 随机端口提供页面和限定 API，使用随机会话地址并校验来源，不对局域网提供服务。页面、样式和业务功能可离线使用，联网只用于检查和下载更新。兼容模式更新重启后仍使用浏览器。
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests -v
-node --test tests/frontend_model.test.cjs
+node --test tests/frontend_model.test.cjs tests/frontend_startup.test.cjs
 ```
 
 公开源码不包含游戏提取资源或个人存档；依赖本地调查资源和 Node.js 的独立游戏校验测试会明确跳过。

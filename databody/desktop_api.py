@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import threading
 from pathlib import Path
 
@@ -22,6 +23,8 @@ class DesktopAPI:
         self._updates = update_service if update_service is not None else UpdateService(
             directory=user_data_directory / 'updates' if user_data_directory is not None else None)
         self._window = None
+        self._frontend_ready = lambda: None
+        self._frontend_failed = lambda: None
         self._selected_path: Path | None = None
         self._current_save: dict | None = None
         self._guides = None
@@ -30,6 +33,18 @@ class DesktopAPI:
 
     def get_initial_data(self) -> dict:
         return self._respond(self._get_initial_data)
+
+    def frontend_ready(self) -> dict:
+        return self._respond(self._frontend_ready)
+
+    def report_frontend_error(self, message: str) -> dict:
+        logging.error('网页错误：%s', str(message)[:8000])
+        self._frontend_failed()
+        return self.get_diagnostics()
+
+    def get_diagnostics(self) -> dict:
+        from .diagnostics import diagnostic_report
+        return self._respond(diagnostic_report)
 
     def check_for_updates(self) -> dict:
         return self._respond(self._updates.check)
@@ -92,6 +107,7 @@ class DesktopAPI:
         try:
             return {"ok": True, "data": operation(*args)}
         except Exception as error:
+            logging.exception('本地操作失败：%s', operation.__name__ if hasattr(operation, '__name__') else 'operation')
             return {"ok": False, "error": str(error)}
 
     def _respond_serialized(self, operation, *args) -> dict:

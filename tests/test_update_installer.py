@@ -79,6 +79,11 @@ class UpdateInstallerTests(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), b'MZoriginal program')
         self.assertEqual(list(self.root.glob('.*.update-*')), [])
 
+    def test_browser_mode_is_preserved_in_update_handoff(self):
+        installer = WindowsUpdateInstaller(self.target, restart_arguments=('--browser',))
+        plan = json.loads(installer.prepare(self.package, file_digest(self.package), '1.10.0').read_text('utf8'))
+        self.assertEqual(plan['restart_arguments'], ['--browser'])
+
     def test_onefile_handoff_waits_for_the_outer_resource_owner(self):
         with patch('databody.update_installer.sys.frozen', True, create=True), \
              patch('databody.update_installer.os.getppid', return_value=9876):

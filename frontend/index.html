@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>苍翼 · 数据体</title>
+    <script src="startup.js"></script>
     <link rel="stylesheet" href="styles.css" />
     <script src="model.js" defer></script>
     <script src="app.js" defer></script>
@@ -15,23 +16,25 @@
         ><span>苍翼<span class="brand-sub">数据体</span><button class="app-version" id="app-version" data-action="check-update" aria-label="检查更新" disabled></button></span>
       </div>
       <nav aria-label="功能">
-        <button class="nav-button active" data-action="mode" data-mode="build">
+        <button class="nav-button active" data-action="mode" data-mode="build" disabled>
           流派玩法</button
-        ><button class="nav-button" data-action="mode" data-mode="custom">
+        ><button class="nav-button" data-action="mode" data-mode="custom" disabled>
           自定义玩法</button
-        ><button class="nav-button" data-action="mode" data-mode="single">
+        ><button class="nav-button" data-action="mode" data-mode="single" disabled>
           单个数据体
         </button>
       </nav>
       <div class="save-controls">
-        <select id="save-select" aria-label="目标存档">
+        <button class="quiet-button" id="diagnostic-button" type="button">诊断</button>
+        <select id="save-select" aria-label="目标存档" disabled>
           <option value="">选择存档</option></select
-        ><button class="quiet-button" data-action="browse">浏览…</button
-        ><button class="quiet-button" data-action="bodies">
+        ><button class="quiet-button" data-action="browse" disabled>浏览…</button
+        ><button class="quiet-button" data-action="bodies" disabled>
           数据体仓库<span id="body-count"></span></button
         ><button
           class="icon-button"
           data-action="restore"
+          disabled
           title="恢复备份"
           aria-label="恢复备份"
         >
@@ -41,6 +44,7 @@
     </header>
     <main id="workspace" aria-busy="true">
       <div class="loading">正在载入…</div>
+      <noscript>当前浏览器未启用 JavaScript。请启用后重新打开工具。</noscript>
     </main>
     <div id="toast" role="status" aria-live="polite" hidden></div>
     <dialog id="modal"><div id="modal-content"></div></dialog>
